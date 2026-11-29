@@ -13,7 +13,7 @@ import yaml
 
 from fwtool import archive, lzh, pe, zip
 from fwtool.io import *
-from fwtool.sony import ash, bootloader, dat, dslr, fdat, flash, msfirm, wbi
+from fwtool.sony import ash, bootloader, dat, drf, dslr, fdat, flash, msfirm, wbi
 
 scriptRoot = getattr(sys, '_MEIPASS', os.path.dirname(__file__))
 
@@ -38,6 +38,16 @@ def writeFileTree(files, path):
    mkdirs(os.path.dirname(fn))
    with open(fn, 'wb') as dstFile:
     shutil.copyfileobj(file.contents, dstFile)
+
+ written = set(fn for fn, file in files if S_ISREG(file.mode))
+ for fn in written:
+  if fn.endswith('.drf') and fn[:-4] + '.bin' in written:
+   with open(fn, 'rb') as drfFile, open(fn[:-4] + '.bin', 'rb') as binFile:
+    decrypted = drf.decryptDrf(drfFile.read(), binFile.read())
+   if decrypted is not None:
+    print('Decrypting %s' % (fn[:-4] + '.dec'))
+    with open(fn[:-4] + '.dec', 'wb') as decFile:
+     decFile.write(decrypted)
 
  # Recursion:
  for fn, file in files:
